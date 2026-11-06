@@ -2,7 +2,7 @@
 //  Adjust.h
 //  Adjust SDK
 //
-//  V5.4.5
+//  V5.8.1
 //  Created by Christian Wellenbrock (@wellle) on 23rd July 2013.
 //  Copyright (c) 2012-Present Adjust GmbH. All rights reserved.
 //
@@ -19,6 +19,7 @@
 @class ADJAppStorePurchase;
 @class ADJPurchaseVerificationResult;
 @class ADJDeeplink;
+@class ADJThirdPartySharingResult;
 
 typedef void(^ADJResolvedDeeplinkBlock)(NSString * _Nullable resolvedLink);
 typedef void(^ADJAttributionGetterBlock)(ADJAttribution * _Nullable attribution);
@@ -29,6 +30,7 @@ typedef void(^ADJLastDeeplinkGetterBlock)(NSURL * _Nullable lastDeeplink);
 typedef void(^ADJAdidGetterBlock)(NSString * _Nullable adid);
 typedef void(^ADJIsEnabledGetterBlock)(BOOL isEnabled);
 typedef void(^ADJVerificationResultBlock)(ADJPurchaseVerificationResult * _Nonnull verificationResult);
+typedef void(^ADJThirdPartySharingGetterBlock)(ADJThirdPartySharingResult * _Nullable result);
 
 /**
  * Constants for our supported tracking environments.
@@ -153,12 +155,47 @@ extern NSString * __nonnull const ADJEnvironmentProduction;
 + (void)adidWithCompletionHandler:(nonnull ADJAdidGetterBlock)completion;
 
 /**
+ * @brief Get current adjust identifier for the user through a callback with timeout.
+ *
+ * @param timeoutMs Timeout in milliseconds. If adid is not available within this time,
+ *                  the completion block will be called with nil adid.
+ * @param completion Completion block to get the adid value delivered to.
+ *
+ * @note Adjust identifier is available only after installation has been successfully tracked.
+ */
++ (void)adidWithTimeout:(NSInteger)timeoutMs
+      completionHandler:(nonnull ADJAdidGetterBlock)completion;
+
+/**
  * @brief Get current attribution for the user through a callback.
  *
  * @note Attribution information is available only after installation has been successfully tracked
  *       and attribution information arrived after that from the backend.
  */
 + (void)attributionWithCompletionHandler:(nonnull ADJAttributionGetterBlock)completion;
+
+/**
+ * @brief Get current attribution for the user through a callback with timeout.
+ *
+ * @param timeoutMs Timeout in milliseconds. If attribution is not available within this time,
+ *                  the completion block will be called with nil attribution.
+ * @param completion Completion block to get the attribution value delivered to.
+ *
+ * @note Attribution information is available only after installation has been successfully tracked
+ *       and attribution information arrived after that from the backend.
+ */
++ (void)attributionWithTimeout:(NSInteger)timeoutMs
+             completionHandler:(nonnull ADJAttributionGetterBlock)completion;
+
+/**
+ * @brief Get current third party sharing settings through a callback with timeout.
+ *
+ * @param timeoutMs Timeout in milliseconds. If third party sharing settings are not available
+ *                  within this time, the completion block will be called with nil result.
+ * @param completion Completion block to get the third party sharing settings result delivered to.
+ */
++ (void)thirdPartySharingSettingsWithTimeout:(NSInteger)timeoutMs
+                           completionHandler:(nonnull ADJThirdPartySharingGetterBlock)completion;
 
 /**
  * @brief Get current Adjust SDK version string through a callback.
@@ -254,6 +291,7 @@ extern NSString * __nonnull const ADJEnvironmentProduction;
  * @brief Adjust wrapper for requestTrackingAuthorizationWithCompletionHandler: method of ATTrackingManager.
  *
  * @param completion Block which value of tracking authorization status will be delivered to.
+ *                   For devices without ATT support, the callback is invoked with NSUIntegerMax.
  */
 + (void)requestAppTrackingAuthorizationWithCompletionHandler:(void (^_Nullable)(NSUInteger status))completion;
 

@@ -1,3 +1,20 @@
+### Version 5.8.1 (5th November 2026)
+#### Added
+- Added `getAdidWithTimeout`, `getAttributionWithTimeout`, and `getThirdPartySharingSettingsWithTimeout` APIs.
+- Added remote trigger and third-party-sharing settings changed callbacks.
+- Added `isDeviceIdsReadingEnabled` configuration option and Android `isAppSetIdReadingEnabled` control.
+- Added support for Samsung MAPS and reporting preinstalled Android system apps through the native Android SDK.
+
+#### Changed
+- Updated the native SDKs to v5.8.1.
+- Updated the SDK prefix to `corona5.8.1`.
+
+#### Native SDKs
+- [iOS@v5.8.1][ios_sdk_v5.8.1]
+- [Android@v5.8.1][android_sdk_v5.8.1]
+
+---
+
 ### Version 5.4.1 (13th October 2025)
 #### Added
 - Added support for processing deferred deep links in session responses.
@@ -298,6 +315,8 @@ If you are a current Adjust client and have questions about SDK v5, please email
 [ios_sdk_v5.1.0]: https://github.com/adjust/ios_sdk/tree/v5.1.0
 [ios_sdk_v5.4.3]: https://github.com/adjust/ios_sdk/tree/v5.4.3
 [ios_sdk_v5.4.5]: https://github.com/adjust/ios_sdk/tree/v5.4.5
+[ios_sdk_v5.8.1]: https://github.com/adjust/ios_sdk/tree/v5.8.1
+[android_sdk_v5.8.1]: https://github.com/adjust/android_sdk/tree/v5.8.1
 
 [android_sdk_v4.12.0]: https://github.com/adjust/android_sdk/tree/v4.12.0
 [android_sdk_v4.12.1]: https://github.com/adjust/android_sdk/tree/v4.12.1

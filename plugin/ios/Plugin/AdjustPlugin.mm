@@ -24,6 +24,17 @@
 #import "ADJPurchaseVerificationResult.h"
 #import "ADJDeeplink.h"
 #import "ADJStoreInfo.h"
+#import "ADJRemoteTrigger.h"
+#import "ADJThirdPartySharingResult.h"
+
+@interface ADJConfig (Adjust581)
+- (void)disableDeviceIdsReading;
+@end
+@interface Adjust (Adjust581)
++ (void)attributionWithTimeout:(NSInteger)timeoutMs completionHandler:(void (^)(ADJAttribution *attribution))completion;
++ (void)adidWithTimeout:(NSInteger)timeoutMs completionHandler:(void (^)(NSString *adid))completion;
++ (void)thirdPartySharingSettingsWithTimeout:(NSInteger)timeoutMs completionHandler:(void (^)(ADJThirdPartySharingResult *result))completion;
+@end
 
 #define EVENT_PROCESS_AND_RESOLVE_DEEPLINK @"adjust_processAndResolveDeeplink"
 #define EVENT_IS_ENABLED @"adjust_isEnabled"
@@ -31,6 +42,7 @@
 #define EVENT_GET_ADID @"adjust_getAdid"
 #define EVENT_GET_LAST_DEEPLINK @"adjust_getLastDeeplink"
 #define EVENT_GET_SDK_VERSION @"adjust_getSdkVersion"
+#define EVENT_GET_THIRD_PARTY_SHARING_SETTINGS @"adjust_getThirdPartySharingSettings"
 
 #define EVENT_VERIFY_APP_STORE_PURCHASE_CALLBACK @"adjust_verifyAppStorePurchase"
 #define EVENT_VERIFY_AND_TRACK_APP_STORE_PURCHASE_CALLBACK @"adjust_verifyAndTrackAppStorePurchase"
@@ -45,7 +57,7 @@
 #define EVENT_GET_GOOGLE_AD_ID @"adjust_getGoogleAdId"
 #define EVENT_GET_AMAZON_AD_ID @"adjust_getAmazonAdId"
 
-#define SDK_PREFIX @"corona5.4.1"
+#define SDK_PREFIX @"corona5.8.1"
 
 #pragma mark - Bootstraping
 
@@ -63,6 +75,8 @@ public:
     void InitializeSessionFailureCallback(CoronaLuaRef callback);
     void InitializeDeferredDeeplinkCallback(CoronaLuaRef callback);
     void InitializeSkanUpdatedCallback(CoronaLuaRef callback);
+    void InitializeRemoteTriggerCallback(CoronaLuaRef callback);
+    void InitializeThirdPartySharingSettingsChangedCallback(CoronaLuaRef callback);
 
     CoronaLuaRef GetAttributionChangedCallback() const { return attributionChangedCallback; }
     CoronaLuaRef GetEventSuccessCallback() const { return eventSuccessCallback; }
@@ -71,6 +85,8 @@ public:
     CoronaLuaRef GetSessionFailureCallback() const { return sessionFailureCallback; }
     CoronaLuaRef GetDeferredDeeplinkCallback() const { return deferredDeeplinkCallback; }
     CoronaLuaRef GetSkanUpdatedCallback() const { return skanUpdatedCallback; }
+    CoronaLuaRef GetRemoteTriggerCallback() const { return remoteTriggerCallback; }
+    CoronaLuaRef GetThirdPartySharingSettingsChangedCallback() const { return thirdPartySharingSettingsChangedCallback; }
 
     static int Open(lua_State *L);
     static Self *ToLibrary(lua_State *L);
@@ -101,6 +117,9 @@ public:
     static int isEnabled(lua_State *L);
     static int getAttribution(lua_State *L);
     static int getAdid(lua_State *L);
+    static int getAttributionWithTimeout(lua_State *L);
+    static int getAdidWithTimeout(lua_State *L);
+    static int getThirdPartySharingSettingsWithTimeout(lua_State *L);
     static int getLastDeeplink(lua_State *L);
     static int getSdkVersion(lua_State *L);
     static int setAttributionCallback(lua_State *L);
@@ -109,6 +128,8 @@ public:
     static int setSessionSuccessCallback(lua_State *L);
     static int setSessionFailureCallback(lua_State *L);
     static int setDeferredDeeplinkCallback(lua_State *L);
+    static int setRemoteTriggerCallback(lua_State *L);
+    static int setThirdPartySharingSettingsChangedCallback(lua_State *L);
     // ios only
     static int trackAppStoreSubscription(lua_State *L);
     static int verifyAppStorePurchase(lua_State *L);
@@ -145,6 +166,8 @@ private:
     CoronaLuaRef sessionFailureCallback;
     CoronaLuaRef deferredDeeplinkCallback;
     CoronaLuaRef skanUpdatedCallback;
+    CoronaLuaRef remoteTriggerCallback;
+    CoronaLuaRef thirdPartySharingSettingsChangedCallback;
 };
 
 // this corresponds to the name of the library
@@ -161,7 +184,9 @@ eventFailureCallback(NULL),
 sessionSuccessCallback(NULL),
 sessionFailureCallback(NULL),
 deferredDeeplinkCallback(NULL),
-skanUpdatedCallback(NULL) {}
+skanUpdatedCallback(NULL),
+remoteTriggerCallback(NULL),
+thirdPartySharingSettingsChangedCallback(NULL) {}
 
 
 void AdjustPlugin::InitializeAttributionCallback(CoronaLuaRef callback) {
@@ -191,6 +216,9 @@ void AdjustPlugin::InitializeDeferredDeeplinkCallback(CoronaLuaRef callback) {
 void AdjustPlugin::InitializeSkanUpdatedCallback(CoronaLuaRef callback) {
     skanUpdatedCallback = callback;
 }
+
+void AdjustPlugin::InitializeRemoteTriggerCallback(CoronaLuaRef callback) { remoteTriggerCallback = callback; }
+void AdjustPlugin::InitializeThirdPartySharingSettingsChangedCallback(CoronaLuaRef callback) { thirdPartySharingSettingsChangedCallback = callback; }
 
 int
 AdjustPlugin::Open(lua_State *L) {
@@ -227,6 +255,9 @@ AdjustPlugin::Open(lua_State *L) {
         { "isEnabled", isEnabled },
         { "getAttribution", getAttribution },
         { "getAdid", getAdid },
+        { "getAttributionWithTimeout", getAttributionWithTimeout },
+        { "getAdidWithTimeout", getAdidWithTimeout },
+        { "getThirdPartySharingSettingsWithTimeout", getThirdPartySharingSettingsWithTimeout },
         { "getLastDeeplink", getLastDeeplink },
         { "getSdkVersion", getSdkVersion },
         { "setAttributionCallback", setAttributionCallback },
@@ -235,6 +266,8 @@ AdjustPlugin::Open(lua_State *L) {
         { "setSessionSuccessCallback", setSessionSuccessCallback },
         { "setSessionFailureCallback", setSessionFailureCallback },
         { "setDeferredDeeplinkCallback", setDeferredDeeplinkCallback },
+        { "setRemoteTriggerCallback", setRemoteTriggerCallback },
+        { "setThirdPartySharingSettingsChangedCallback", setThirdPartySharingSettingsChangedCallback },
         // ios only
         { "trackAppStoreSubscription", trackAppStoreSubscription },
         { "verifyAppStorePurchase", verifyAppStorePurchase },
@@ -315,10 +348,12 @@ int AdjustPlugin::initSdk(lua_State *L) {
     BOOL isAdServicesEnabled = YES;
     BOOL isIdfaReadingEnabled = YES;
     BOOL isIdfvReadingEnabled = YES;
+    BOOL isFbIdReadingEnabled = YES;
     BOOL isSkanAttributionEnabled = YES;
     BOOL isLinkMeEnabled = NO;
     BOOL isCostDataInAttributionEnabled = NO;
     BOOL isDeviceIdsReadingOnceEnabled = NO;
+    BOOL isDeviceIdsReadingEnabled = YES;
     BOOL isLogLevelSuppress = NO;
     BOOL useSubdomains = NO;
     BOOL isDataResidency = NO;
@@ -335,7 +370,7 @@ int AdjustPlugin::initSdk(lua_State *L) {
         }
     }
     lua_pop(L, 1);
-    
+
     // environment
     lua_getfield(L, 1, "environment");
     if (!lua_isnil(L, 2)) {
@@ -367,6 +402,13 @@ int AdjustPlugin::initSdk(lua_State *L) {
     ADJConfig *adjustConfig = [[ADJConfig alloc] initWithAppToken:appToken
                                                       environment:environment
                                                  suppressLogLevel:isLogLevelSuppress];
+
+    lua_getfield(L, 1, "isDeviceIdsReadingEnabled");
+    if (!lua_isnil(L, 2)) {
+        isDeviceIdsReadingEnabled = lua_toboolean(L, 2);
+        if (isDeviceIdsReadingEnabled == NO) [adjustConfig disableDeviceIdsReading];
+    }
+    lua_pop(L, 1);
 
     // SDK prefix
     [adjustConfig setSdkPrefix:SDK_PREFIX];
@@ -485,6 +527,16 @@ int AdjustPlugin::initSdk(lua_State *L) {
         isIdfvReadingEnabled = lua_toboolean(L, 2);
         if (isIdfvReadingEnabled == NO) {
             [adjustConfig disableIdfvReading];
+        }
+    }
+    lua_pop(L, 1);
+
+    // FB ID reading
+    lua_getfield(L, 1, "isFbIdReadingEnabled");
+    if (!lua_isnil(L, 2)) {
+        isFbIdReadingEnabled = lua_toboolean(L, 2);
+        if (isFbIdReadingEnabled == NO) {
+            [adjustConfig disableFbIdReading];
         }
     }
     lua_pop(L, 1);
@@ -617,6 +669,8 @@ int AdjustPlugin::initSdk(lua_State *L) {
     BOOL isSessionFailureCallbackImplemented = library->GetSessionFailureCallback() != NULL;
     BOOL isDeferredDeeplinkCallbackImplemented = library->GetDeferredDeeplinkCallback() != NULL;
     BOOL isSkanUpdatedCallbackImplemented = library->GetSkanUpdatedCallback() != NULL;
+    BOOL isRemoteTriggerCallbackImplemented = library->GetRemoteTriggerCallback() != NULL;
+    BOOL isThirdPartySharingSettingsChangedCallbackImplemented = library->GetThirdPartySharingSettingsChangedCallback() != NULL;
 
     if (isAttributionChangedCallbackImplemented
         || isEventSuccessCallbackImplemented
@@ -624,7 +678,9 @@ int AdjustPlugin::initSdk(lua_State *L) {
         || isSessionSuccessCallbackImplemented
         || isSessionFailureCallbackImplemented
         || isDeferredDeeplinkCallbackImplemented
-        || isSkanUpdatedCallbackImplemented) {
+        || isSkanUpdatedCallbackImplemented
+        || isRemoteTriggerCallbackImplemented
+        || isThirdPartySharingSettingsChangedCallbackImplemented) {
         [adjustConfig setDelegate:
          [AdjustSdkDelegate getInstanceWithSwizzleOfAttributionChangedCallback:library->GetAttributionChangedCallback()
                                                           eventSuccessCallback:library->GetEventSuccessCallback()
@@ -633,6 +689,8 @@ int AdjustPlugin::initSdk(lua_State *L) {
                                                         sessionFailureCallback:library->GetSessionFailureCallback()
                                                       deferredDeeplinkCallback:library->GetDeferredDeeplinkCallback()
                                                            skanUpdatedCallback:library->GetSkanUpdatedCallback()
+                                                       remoteTriggerCallback:library->GetRemoteTriggerCallback()
+                                      thirdPartySharingSettingsChangedCallback:library->GetThirdPartySharingSettingsChangedCallback()
                                                   shouldLaunchDeferredDeeplink:isDeferredDeeplinkOpeningEnabled
                                                                       luaState:L]];
     }
@@ -1284,6 +1342,57 @@ int AdjustPlugin::getAdid(lua_State *L) {
     return 0;
 }
 
+int AdjustPlugin::getAttributionWithTimeout(lua_State *L) {
+    if (lua_isnumber(L, 1) && CoronaLuaIsListener(L, 2, "ADJUST")) {
+        CoronaLuaRef callback = CoronaLuaNewRef(L, 2);
+        [Adjust attributionWithTimeout:lua_tointeger(L, 1) completionHandler:^(ADJAttribution *attribution) {
+            if (attribution == nil) { [AdjustSdkDelegate dispatchEvent:EVENT_GET_ATTRIBUTION withState:L callback:callback message:nil]; return; }
+            NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
+            [AdjustSdkDelegate addKey:@"trackerToken" andValue:attribution.trackerToken toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"trackerName" andValue:attribution.trackerName toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"network" andValue:attribution.network toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"campaign" andValue:attribution.campaign toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"creative" andValue:attribution.creative toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"adgroup" andValue:attribution.adgroup toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"clickLabel" andValue:attribution.clickLabel toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"costType" andValue:attribution.costType toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"costAmount" andValue:attribution.costAmount toDictionary:dictionary];
+            [AdjustSdkDelegate addKey:@"costCurrency" andValue:attribution.costCurrency toDictionary:dictionary];
+            if (attribution.jsonResponse != nil) {
+                NSData *jsonResponseData = [NSJSONSerialization dataWithJSONObject:attribution.jsonResponse options:0 error:nil];
+                if (jsonResponseData != nil) {
+                    [AdjustSdkDelegate addKey:@"jsonResponse" andValue:[[NSString alloc] initWithData:jsonResponseData encoding:NSUTF8StringEncoding] toDictionary:dictionary];
+                }
+            }
+            NSError *error;
+            NSData *data = [NSJSONSerialization dataWithJSONObject:dictionary options:0 error:&error];
+            NSString *message = data != nil ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+            [AdjustSdkDelegate dispatchEvent:EVENT_GET_ATTRIBUTION withState:L callback:callback message:message];
+        }];
+    }
+    return 0;
+}
+
+int AdjustPlugin::getAdidWithTimeout(lua_State *L) {
+    if (lua_isnumber(L, 1) && CoronaLuaIsListener(L, 2, "ADJUST")) {
+        CoronaLuaRef callback = CoronaLuaNewRef(L, 2);
+        [Adjust adidWithTimeout:lua_tointeger(L, 1) completionHandler:^(NSString *adid) {
+            [AdjustSdkDelegate dispatchEvent:EVENT_GET_ADID withState:L callback:callback message:adid];
+        }];
+    }
+    return 0;
+}
+
+int AdjustPlugin::getThirdPartySharingSettingsWithTimeout(lua_State *L) {
+    if (lua_isnumber(L, 1) && CoronaLuaIsListener(L, 2, "ADJUST")) {
+        CoronaLuaRef callback = CoronaLuaNewRef(L, 2);
+        [Adjust thirdPartySharingSettingsWithTimeout:lua_tointeger(L, 1) completionHandler:^(ADJThirdPartySharingResult *result) {
+            [AdjustSdkDelegate dispatchEvent:EVENT_GET_THIRD_PARTY_SHARING_SETTINGS withState:L callback:callback message:result.thirdPartySharingSettingsJson];
+        }];
+    }
+    return 0;
+}
+
 int AdjustPlugin::getLastDeeplink(lua_State *L) {
     int callbackIndex = 1;
     if (CoronaLuaIsListener(L, callbackIndex, "ADJUST")) {
@@ -1374,6 +1483,16 @@ int AdjustPlugin::setDeferredDeeplinkCallback(lua_State *L) {
         CoronaLuaRef callback = CoronaLuaNewRef(L, callbackIndex);
         library->InitializeDeferredDeeplinkCallback(callback);
     }
+    return 0;
+}
+
+int AdjustPlugin::setRemoteTriggerCallback(lua_State *L) {
+    if (CoronaLuaIsListener(L, 1, "ADJUST")) ToLibrary(L)->InitializeRemoteTriggerCallback(CoronaLuaNewRef(L, 1));
+    return 0;
+}
+
+int AdjustPlugin::setThirdPartySharingSettingsChangedCallback(lua_State *L) {
+    if (CoronaLuaIsListener(L, 1, "ADJUST")) ToLibrary(L)->InitializeThirdPartySharingSettingsChangedCallback(CoronaLuaNewRef(L, 1));
     return 0;
 }
 
@@ -1883,6 +2002,9 @@ int AdjustPlugin::getAmazonAdId(lua_State *L) {
 int AdjustPlugin::setTestOptions(lua_State *L) {
     NSMutableDictionary *testOptions = [[NSMutableDictionary alloc] init];
 
+    // Match the native test app: tests opt in to AdServices explicitly.
+    [testOptions setObject:@NO forKey:@"adServicesFrameworkEnabled"];
+
     lua_getfield(L, 1, "baseUrl");
     if (!lua_isnil(L, 2)) {
         const char *baseUrl = lua_tostring(L, 2);
@@ -1955,7 +2077,7 @@ int AdjustPlugin::setTestOptions(lua_State *L) {
    
     lua_getfield(L, 1, "timerIntervalInMilliseconds");
     if (!lua_isnil(L, 2)) {
-        NSUInteger timerIntervalInMilliseconds = lua_tointeger(L, 2);
+        NSInteger timerIntervalInMilliseconds = lua_tointeger(L, 2);
         [testOptions setObject:[NSNumber numberWithInteger:timerIntervalInMilliseconds]
                         forKey:@"timerIntervalInMilliseconds"];
     }
@@ -1964,7 +2086,7 @@ int AdjustPlugin::setTestOptions(lua_State *L) {
    
     lua_getfield(L, 1, "timerStartInMilliseconds");
     if (!lua_isnil(L, 2)) {
-        NSUInteger timerStartInMilliseconds = lua_tointeger(L, 2);
+        NSInteger timerStartInMilliseconds = lua_tointeger(L, 2);
         [testOptions setObject:[NSNumber numberWithInteger:timerStartInMilliseconds]
                         forKey:@"timerStartInMilliseconds"];
     }
@@ -1973,7 +2095,7 @@ int AdjustPlugin::setTestOptions(lua_State *L) {
 
     lua_getfield(L, 1, "sessionIntervalInMilliseconds");
     if (!lua_isnil(L, 2)) {
-        NSUInteger sessionIntervalInMilliseconds = lua_tointeger(L, 2);
+        NSInteger sessionIntervalInMilliseconds = lua_tointeger(L, 2);
         [testOptions setObject:[NSNumber numberWithInteger:sessionIntervalInMilliseconds]
                         forKey:@"sessionIntervalInMilliseconds"];
     }
@@ -1981,7 +2103,7 @@ int AdjustPlugin::setTestOptions(lua_State *L) {
 
     lua_getfield(L, 1, "subsessionIntervalInMilliseconds");
     if (!lua_isnil(L, 2)) {
-        NSUInteger subsessionIntervalInMilliseconds = lua_tointeger(L, 2);
+        NSInteger subsessionIntervalInMilliseconds = lua_tointeger(L, 2);
         [testOptions setObject:[NSNumber numberWithInteger:subsessionIntervalInMilliseconds]
                         forKey:@"subsessionIntervalInMilliseconds"];
     }
@@ -2069,6 +2191,8 @@ int AdjustPlugin::teardown(lua_State *L) {
     library->sessionFailureCallback = nil;
     library->deferredDeeplinkCallback = nil;
     library->skanUpdatedCallback = nil;
+    library->remoteTriggerCallback = nil;
+    library->thirdPartySharingSettingsChangedCallback = nil;
 
     return 0;
 }

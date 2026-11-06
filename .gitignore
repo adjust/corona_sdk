@@ -211,6 +211,11 @@ tags
 # End of https://www.gitignore.io/api/vim,macos,android,eclipse,objective-c
 scripts/*.pyc
 
+# Local IDE and runtime artifacts
+.idea/
+__pycache__/
+*.hprof
+
 test/android/app/src/main/assets
 test/android/app/src/main/jniLibs
 

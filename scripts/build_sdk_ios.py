@@ -7,7 +7,7 @@ def build_plugin(dir_root, dir_dist):
     dir_plugin           = '{0}/plugin/ios'.format(dir_root)
     dir_plugin_output    = '{0}/build/Release-iphoneos'.format(dir_plugin)
     # dir_static_framework = '{0}/sdk/Frameworks/Static/AdjustSdk.framework'.format(dir_submodule)
-    dir_static_framework = '{0}/sdk/sdk_distribution/frameworks-static/AdjustSdk-iOS-Static/AdjustSdk.framework'.format(dir_submodule)
+    dir_static_framework = '{0}/sdk/sdk_distribution/frameworks-static/AdjustSdk-iOS-Static-framework/AdjustSdk.framework'.format(dir_submodule)
     dir_output           = '{0}/plugin/ios/Plugin'.format(dir_root)
 
     ## ------------------------------------------------------------------
@@ -47,7 +47,7 @@ def build_app_example(dir_root, dir_dist):
     dir_ios_app          = '{0}/plugin/ios'.format(dir_root)
     dir_output           = '{0}/Plugin'.format(dir_ios_app)
     # dir_static_framework = '{0}/Frameworks/Static/AdjustSdk.framework'.format(dir_adjust_sdk)
-    dir_static_framework = '{0}/sdk_distribution/frameworks-static/AdjustSdk-iOS-Static/AdjustSdk.framework'.format(dir_adjust_sdk)
+    dir_static_framework = '{0}/sdk_distribution/frameworks-static/AdjustSdk-iOS-Static-framework/AdjustSdk.framework'.format(dir_adjust_sdk)
 
     ## ------------------------------------------------------------------
     ## Generate static library and public header files.
@@ -99,10 +99,10 @@ def build_app_test(dir_root, dir_dist):
     dir_output                  = '{0}/plugin/ios/Plugin'.format(dir_root)
     dir_output_test             = '{0}/test/ios/Plugin'.format(dir_root)
     # dir_static_framework      = '{0}/frameworks/static/AdjustSdk.framework'.format(dir_adjust_sdk)
-    dir_static_framework        = '{0}/sdk_distribution/frameworks-static/AdjustSdk-iOS-Static/AdjustSdk.framework'.format(dir_adjust_sdk)
+    dir_static_framework        = '{0}/sdk_distribution/frameworks-static/AdjustSdk-iOS-Static-framework/AdjustSdk.framework'.format(dir_adjust_sdk)
     # dir_static_framework_test_lib       = '{0}/build/Debug-iphoneos'.format(dir_adjust_sdk_test)
     # dir_static_framework_test_headers   = '{0}/build/Debug-iphoneos/Static/AdjustTestLibrary.framework'.format(dir_adjust_sdk_test)
-    dir_static_framework_test   = '{0}/sdk_distribution/test-static-framework/AdjustTestLibrary.framework'.format(dir_adjust_sdk)
+    dir_static_framework_test   = '{0}/sdk_distribution/test-static-framework-device/AdjustTestLibrary.framework'.format(dir_adjust_sdk)
 
     ## ------------------------------------------------------------------
     ## Generate static library and public header files.

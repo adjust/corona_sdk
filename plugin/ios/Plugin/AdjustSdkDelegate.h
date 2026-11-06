@@ -17,6 +17,8 @@
 #define ADJ_SESSION_TRACKING_FAILURE @"adjust_sessionTrackingFailure"
 #define ADJ_DEFERRED_DEEPLINK @"adjust_deferredDeeplink"
 #define ADJ_SKAN_UPDATED @"adjust_skanUpdated"
+#define ADJ_REMOTE_TRIGGER @"adjust_remoteTrigger"
+#define ADJ_THIRD_PARTY_SHARING_SETTINGS_CHANGED @"adjust_thirdPartySharingSettingsChanged"
 
 /**
  * @brief Adjust delegate singleton which takes care of bridging between native SDK and Lua callbacks.
@@ -61,6 +63,8 @@
  * @brief SKAN updated callback reference.
  */
 @property (nonatomic) CoronaLuaRef skanUpdatedCallback;
+@property (nonatomic) CoronaLuaRef remoteTriggerCallback;
+@property (nonatomic) CoronaLuaRef thirdPartySharingSettingsChangedCallback;
 
 /**
  * @brief Should deferred deep link be opened or not.
@@ -89,6 +93,8 @@
                                   sessionFailureCallback:(CoronaLuaRef)sessionFailureCallback
                                 deferredDeeplinkCallback:(CoronaLuaRef)deferredDeeplinkCallback
                                      skanUpdatedCallback:(CoronaLuaRef)skanUpdatedCallback
+                                  remoteTriggerCallback:(CoronaLuaRef)remoteTriggerCallback
+                 thirdPartySharingSettingsChangedCallback:(CoronaLuaRef)thirdPartySharingSettingsChangedCallback
                             shouldLaunchDeferredDeeplink:(BOOL)shouldLaunchDeferredDeeplink
                                                 luaState:(lua_State *)luaState;
 

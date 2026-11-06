@@ -260,8 +260,8 @@ android {
 
     namespace = "com.adjust.testapp"
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_18
-        targetCompatibility = JavaVersion.VERSION_18
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
 }
@@ -1093,6 +1093,6 @@ dependencies {
         implementation(project(":plugin"))
     }
     implementation("androidx.multidex:multidex:2.0.1")
-    implementation("com.adjust.sdk:adjust-android:5.4.4")
+    implementation("com.adjust.sdk:adjust-android:5.8.1")
     implementation("com.android.installreferrer:installreferrer:2.2")
 }

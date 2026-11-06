@@ -61,6 +61,8 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
                                   sessionFailureCallback:(CoronaLuaRef)sessionFailureCallback
                                 deferredDeeplinkCallback:(CoronaLuaRef)deferredDeeplinkCallback
                                      skanUpdatedCallback:(CoronaLuaRef)skanUpdatedCallback
+                                  remoteTriggerCallback:(CoronaLuaRef)remoteTriggerCallback
+                 thirdPartySharingSettingsChangedCallback:(CoronaLuaRef)thirdPartySharingSettingsChangedCallback
                             shouldLaunchDeferredDeeplink:(BOOL)shouldLaunchDeferredDeeplink
                                                 luaState:(lua_State *)luaState {
     dispatch_once(&onceToken, ^{
@@ -95,7 +97,6 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
             [defaultInstance swizzleOriginalSelector:@selector(adjustSkanUpdatedWithConversionData:)
                                         withSelector:@selector(adjustSkanUpdatedWithConversionDataWannabe:)];
         }
-
         [defaultInstance setAttributionChangedCallback:attributionCallback];
         [defaultInstance setEventSuccessCallback:eventSuccessCallback];
         [defaultInstance setEventFailureCallback:eventFailureCallback];
@@ -103,6 +104,8 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
         [defaultInstance setSessionFailureCallback:sessionFailureCallback];
         [defaultInstance setDeferredDeeplinkCallback:deferredDeeplinkCallback];
         [defaultInstance setSkanUpdatedCallback:skanUpdatedCallback];
+        [defaultInstance setRemoteTriggerCallback:remoteTriggerCallback];
+        [defaultInstance setThirdPartySharingSettingsChangedCallback:thirdPartySharingSettingsChangedCallback];
         [defaultInstance setShouldLaunchDeferredDeeplink:shouldLaunchDeferredDeeplink];
         [defaultInstance setLuaState:luaState];
     });
@@ -114,16 +117,21 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
             withState:(lua_State *)luaState
              callback:(CoronaLuaRef)callback
               message:(NSString *)message {
-    @try {
+    if (luaState == NULL || callback == NULL) {
+        return;
+    }
+
+    // SDK callbacks are delivered from SDK-owned queues.  CoronaLua and its
+    // lua_State are main-thread-only, so entering Lua here directly can cause
+    // EXC_BAD_ACCESS (and cannot be handled by an Objective-C @catch block).
+    dispatch_async(dispatch_get_main_queue(), ^{
         CoronaLuaNewEvent(luaState, [eventName UTF8String]);
         lua_pushstring(luaState, [message UTF8String]);
         lua_setfield(luaState, -2, "message");
-        
-        // dispatch event to library's listener
+
+        // Dispatch event to the library's listener.
         CoronaLuaDispatchEvent(luaState, callback, 0);
-    } @catch (NSException *exception) {
-        NSLog(@"[AdjustPlugin]: Error while dispatching event %@ with message %@", eventName, message);
-    }
+    });
 }
 
 + (void)addKey:(NSString *)key
@@ -137,6 +145,18 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
 }
 
 + (void)teardown {
+    // Do not allow an in-flight SDK callback from a just-reset test to enter
+    // Lua with a callback reference that belongs to the previous test.
+    defaultInstance.attributionChangedCallback = NULL;
+    defaultInstance.eventSuccessCallback = NULL;
+    defaultInstance.eventFailureCallback = NULL;
+    defaultInstance.sessionSuccessCallback = NULL;
+    defaultInstance.sessionFailureCallback = NULL;
+    defaultInstance.deferredDeeplinkCallback = NULL;
+    defaultInstance.skanUpdatedCallback = NULL;
+    defaultInstance.remoteTriggerCallback = NULL;
+    defaultInstance.thirdPartySharingSettingsChangedCallback = NULL;
+    defaultInstance.luaState = NULL;
     defaultInstance = nil;
     onceToken = 0;
 }
@@ -362,6 +382,22 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
     }
 }
 
+- (void)adjustRemoteTriggerReceived:(id)remoteTrigger {
+    NSString *label = [remoteTrigger valueForKey:@"label"];
+    NSDictionary *payload = [remoteTrigger valueForKey:@"payload"];
+    NSError *error = nil;
+    NSData *payloadData = [NSJSONSerialization dataWithJSONObject:payload ?: @{} options:0 error:&error];
+    NSString *payloadJson = [[NSString alloc] initWithData:payloadData encoding:NSUTF8StringEncoding];
+    NSDictionary *result = @{ @"label": label ?: @"", @"payloadJson": payloadJson ?: @"{}" };
+    NSData *data = [NSJSONSerialization dataWithJSONObject:result options:0 error:&error];
+    [AdjustSdkDelegate dispatchEvent:ADJ_REMOTE_TRIGGER withState:_luaState callback:_remoteTriggerCallback message:[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]];
+}
+
+- (void)adjustThirdPartySharingSettingsChanged:(id)result {
+    NSString *settings = [result valueForKey:@"thirdPartySharingSettingsJson"];
+    [AdjustSdkDelegate dispatchEvent:ADJ_THIRD_PARTY_SHARING_SETTINGS_CHANGED withState:_luaState callback:_thirdPartySharingSettingsChangedCallback message:settings];
+}
+
 #pragma mark - Private & helper methods
 
 - (void)swizzleOriginalSelector:(SEL)originalSelector
@@ -369,6 +405,21 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
     Class class = [self class];
     Method originalMethod = class_getInstanceMethod(class, originalSelector);
     Method swizzledMethod = class_getInstanceMethod(class, swizzledSelector);
+
+    if (swizzledMethod == NULL) {
+        return;
+    }
+
+    // Optional AdjustDelegate methods are not implemented until a Lua callback
+    // is configured. Install the implementation directly in that case instead
+    // of dereferencing a missing original method.
+    if (originalMethod == NULL) {
+        class_addMethod(class,
+                        originalSelector,
+                        method_getImplementation(swizzledMethod),
+                        method_getTypeEncoding(swizzledMethod));
+        return;
+    }
 
     BOOL didAddMethod = class_addMethod(class,
                                         originalSelector,
