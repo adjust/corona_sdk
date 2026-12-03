@@ -5,8 +5,8 @@ buildscript {
     }
     dependencies {
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.6.21")
-        classpath("com.android.tools.build:gradle:8.13.0")
-        classpath("com.beust:klaxon:5.6")
+        classpath("com.android.tools.build:gradle:8.13.2")
+        classpath("com.beust:klaxon:5.5")
     }
 }
 
@@ -15,7 +15,7 @@ allprojects {
         google()
         mavenCentral()
         // maven(url = "https:// some custom repo")
-        val nativeDir = if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+        val nativeDir = if (System.getProperty("os.name").lowercase().contains("windows")) {
             System.getenv("CORONA_ROOT")
         } else {
             "${System.getenv("HOME")}/Library/Application Support/Corona/Native/"
@@ -27,5 +27,5 @@ allprojects {
 }
 
 tasks.register<Delete>("clean") {
-    delete(rootProject.buildDir)
+    delete(rootProject.layout.buildDirectory.asFile.get())
 }

@@ -2,33 +2,72 @@ apply plugin: 'com.android.library'
 
 android {
     compileSdk 36
-
     defaultConfig {
-        minSdkVersion 21
-        targetSdk 36
-    }
-    namespace = "com.adjust.example"
-}
+        namespace "plugin.adjust" // This is the package name of the plugin
 
-task extractPluginJar() {
-    group "Corona-dev"
-    dependsOn assemble
-    doLast {
-        copy {
-            from {
-                zipTree("$buildDir/outputs/aar/${project.name}-release.aar").matching {
-                    include 'classes.jar'
-                }.singleFile
-            }
-            into "$buildDir/outputs/"
-            String packageName = new XmlSlurper().parse(file('src/main/AndroidManifest.xml')).@package.text()
-            rename "classes.jar", "${packageName}.jar"
-        }
+        minSdkVersion 21
     }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
 }
 
 dependencies {
     implementation ':Corona@aar'
     api 'com.adjust.sdk:adjust-android:5.8.1'
     implementation "androidx.activity:activity:1.6.0-alpha05"
+}
+
+def buildDirectory = getLayout().getBuildDirectory().asFile.get()
+tasks.register("extractPluginJar") {
+    group "Solar2Dev"
+    dependsOn assembleRelease
+    doLast {
+        copy {
+            from {
+                zipTree("$buildDirectory/outputs/aar/${project.name}-release.aar").matching {
+                    include 'classes.jar'
+                }.singleFile
+            }
+            into "$buildDirectory/outputs/"
+            String packageName = android.namespace
+            rename "classes.jar", "${packageName}.jar"
+        }
+    }
+}
+
+// This creates archive for plugin so it can be used by Simulator from build.settings
+// by deploying it directly to Solar2DPlugins directory. This is first in line location
+// to retrieve plugins, so will overshadow online directory/store downloads.
+def providerId = 'com.adjust'
+tasks.register("deployToLocalSolar2DRepo", Tar) {
+    group "Solar2Dev"
+
+    dependsOn assembleRelease
+
+    File pluginManifestFile = file("src/main/AndroidManifest.xml")
+    String manifestContents = pluginManifestFile.text
+    def pluginManifestXml = new XmlSlurper().parseText(manifestContents)
+    String packageName = android.namespace
+
+    compression = Compression.GZIP
+    archiveFileName = "data.tgz"
+    def rootS2DP
+    if (System.env.APP_DATA) {
+        rootS2DP = System.env.APP_DATA
+    } else {
+        rootS2DP = System.env.HOME
+    }
+    def dst = file("$rootS2DP/Solar2DPlugins/$providerId/$packageName/android")
+    destinationDirectory = dst
+
+    into("/") {
+        from("$buildDirectory/outputs/aar")
+        include("${project.name}-release.aar")
+    }
+    doLast {
+        println("\n\n\n== !!! IMPORTANT !!! ==\nMake sure to delete plugin when done: $dst\nThis plugin will override any Solar2Directory plugin, or plugin from any other source")
+    }
 }

@@ -1,2 +1,6 @@
 rootProject.name = "Adjust Solar2D Plugin"
 include("app", "plugin")
+
+if (settings.hasProperty('coronaExpansionFileName')) {
+	include("preloadedAssets")
+}
