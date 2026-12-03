@@ -32,7 +32,7 @@ import java.util.List;
 @SuppressWarnings("WeakerAccess")
 public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     private static final String TAG = "AdjustLuaLoader";
-    private static final String SDK_PREFIX = "corona5.8.1";
+    private static final String SDK_PREFIX = "corona5.8.0";
 
     // common
     public static final String EVENT_ATTRIBUTION_CHANGED = "adjust_attributionChanged";

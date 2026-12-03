@@ -57,7 +57,7 @@
 #define EVENT_GET_GOOGLE_AD_ID @"adjust_getGoogleAdId"
 #define EVENT_GET_AMAZON_AD_ID @"adjust_getAmazonAdId"
 
-#define SDK_PREFIX @"corona5.8.1"
+#define SDK_PREFIX @"corona5.8.0"
 
 #pragma mark - Bootstraping
 
