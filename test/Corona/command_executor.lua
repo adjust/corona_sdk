@@ -185,19 +185,23 @@ function CommandExecutor:testOptions()
             local option = teardownOptions[k]
             if option == "resetSdk" then
                 testOptions.teardown = true
-                -- The native iOS test app preserves only the response routing path
-                -- across an SDK reset.  Supplying the other legacy paths causes the
-                -- native test options to diverge from the reference executor.
+                testOptions.basePath = self.basePath
+                testOptions.gdprPath = self.gdprPath
+                testOptions.subscriptionPath = self.subscriptionPath
+                testOptions.purchaseVerificationPath = self.purchaseVerificationPath
                 testOptions.extraPath = self.extraPath
+                testOptions.useTestConnectionOptions = true
+                testOptions.tryInstallReferrer = false
                 useTestConnectionOptions = true
             elseif option == "deleteState" then
+                testOptions.setContext = true
                 testOptions.deleteState = true
             elseif option == "resetTest" then
                 self:clearSavedConfigsAndEvents()
-                testOptions.timerIntervalInMilliseconds = -1000
-                testOptions.timerStartInMilliseconds = -1000
-                testOptions.sessionIntervalInMilliseconds = -1000
-                testOptions.subsessionIntervalInMilliseconds = -1000
+                testOptions.timerIntervalInMilliseconds = -1
+                testOptions.timerStartInMilliseconds = -1
+                testOptions.sessionIntervalInMilliseconds = -1
+                testOptions.subsessionIntervalInMilliseconds = -1
             elseif option == "sdk" then
                 testOptions.teardown = true
                 testOptions.basePath = nil
@@ -208,10 +212,10 @@ function CommandExecutor:testOptions()
                 testOptions.useTestConnectionOptions = false
             elseif option == "test" then
                 self:clearSavedConfigsAndEvents()
-                testOptions.timerIntervalInMilliseconds = -1000
-                testOptions.timerStartInMilliseconds = -1000
-                testOptions.sessionIntervalInMilliseconds = -1000
-                testOptions.subsessionIntervalInMilliseconds = -1000
+                testOptions.timerIntervalInMilliseconds = -1
+                testOptions.timerStartInMilliseconds = -1
+                testOptions.sessionIntervalInMilliseconds = -1
+                testOptions.subsessionIntervalInMilliseconds = -1
             end
         end
     end
