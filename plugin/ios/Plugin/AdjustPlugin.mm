@@ -27,15 +27,6 @@
 #import "ADJRemoteTrigger.h"
 #import "ADJThirdPartySharingResult.h"
 
-@interface ADJConfig (Adjust581)
-- (void)disableDeviceIdsReading;
-@end
-@interface Adjust (Adjust581)
-+ (void)attributionWithTimeout:(NSInteger)timeoutMs completionHandler:(void (^)(ADJAttribution *attribution))completion;
-+ (void)adidWithTimeout:(NSInteger)timeoutMs completionHandler:(void (^)(NSString *adid))completion;
-+ (void)thirdPartySharingSettingsWithTimeout:(NSInteger)timeoutMs completionHandler:(void (^)(ADJThirdPartySharingResult *result))completion;
-@end
-
 #define EVENT_PROCESS_AND_RESOLVE_DEEPLINK @"adjust_processAndResolveDeeplink"
 #define EVENT_IS_ENABLED @"adjust_isEnabled"
 #define EVENT_GET_ATTRIBUTION @"adjust_getAttribution"

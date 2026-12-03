@@ -13,6 +13,8 @@
 #import "ADJSessionFailure.h"
 #import "ADJEventSuccess.h"
 #import "ADJEventFailure.h"
+#import "ADJRemoteTrigger.h"
+#import "ADJThirdPartySharingResult.h"
 
 static dispatch_once_t onceToken;
 static AdjustSdkDelegate *defaultInstance = nil;
@@ -96,6 +98,14 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
         if (skanUpdatedCallback != NULL) {
             [defaultInstance swizzleOriginalSelector:@selector(adjustSkanUpdatedWithConversionData:)
                                         withSelector:@selector(adjustSkanUpdatedWithConversionDataWannabe:)];
+        }
+        if (remoteTriggerCallback != NULL) {
+            [defaultInstance swizzleOriginalSelector:@selector(adjustRemoteTriggerReceived:)
+                                        withSelector:@selector(adjustRemoteTriggerReceivedWannabe:)];
+        }
+        if (thirdPartySharingSettingsChangedCallback != NULL) {
+            [defaultInstance swizzleOriginalSelector:@selector(adjustThirdPartySharingSettingsChanged:)
+                                        withSelector:@selector(adjustThirdPartySharingSettingsChangedWannabe:)];
         }
         [defaultInstance setAttributionChangedCallback:attributionCallback];
         [defaultInstance setEventSuccessCallback:eventSuccessCallback];
@@ -382,9 +392,9 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
     }
 }
 
-- (void)adjustRemoteTriggerReceived:(id)remoteTrigger {
-    NSString *label = [remoteTrigger valueForKey:@"label"];
-    NSDictionary *payload = [remoteTrigger valueForKey:@"payload"];
+- (void)adjustRemoteTriggerReceivedWannabe:(ADJRemoteTrigger *)remoteTrigger {
+    NSString *label = remoteTrigger.label;
+    NSDictionary *payload = remoteTrigger.payload;
     NSError *error = nil;
     NSData *payloadData = [NSJSONSerialization dataWithJSONObject:payload ?: @{} options:0 error:&error];
     NSString *payloadJson = [[NSString alloc] initWithData:payloadData encoding:NSUTF8StringEncoding];
@@ -393,8 +403,8 @@ NSString * const KEY_LOCK_WINDOW = @"lockWindow";
     [AdjustSdkDelegate dispatchEvent:ADJ_REMOTE_TRIGGER withState:_luaState callback:_remoteTriggerCallback message:[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]];
 }
 
-- (void)adjustThirdPartySharingSettingsChanged:(id)result {
-    NSString *settings = [result valueForKey:@"thirdPartySharingSettingsJson"];
+- (void)adjustThirdPartySharingSettingsChangedWannabe:(ADJThirdPartySharingResult *)result {
+    NSString *settings = result.thirdPartySharingSettingsJson;
     [AdjustSdkDelegate dispatchEvent:ADJ_THIRD_PARTY_SHARING_SETTINGS_CHANGED withState:_luaState callback:_thirdPartySharingSettingsChangedCallback message:settings];
 }
 
