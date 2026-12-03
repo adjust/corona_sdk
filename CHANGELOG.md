@@ -9,6 +9,9 @@
 - Added support for Samsung MAPS (Mobile Application Preload System).
 - Added support for sending parameters that identify preinstalled Android system apps.
 
+#### Fixed
+- Fixed Solar2D Simulator builds which get the plugin from the Solar2D plugin directory: the plugin package now uses the native Android SDK v5 and contains the Adjust Signature library for iOS (https://github.com/adjust/corona_sdk/issues/42).
+
 #### Changed
 - Updated the minimum supported iOS version to `15.0`.
 
