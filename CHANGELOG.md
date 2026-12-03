@@ -1,3 +1,26 @@
+### Version 5.8.0 (3rd December 2026)
+#### Added
+- Added `getAdidWithTimeout` method to the `Adjust` API to allow retrieving the ADID with a specified timeout. If the value is not obtained in time, nil is returned.
+- Added `getAttributionWithTimeout` method to the `Adjust` API to allow retrieving the current attribution information with a specified timeout. If the value is not obtained in time, nil is returned.
+- Added `getThirdPartySharingSettingsWithTimeout` and `setThirdPartySharingSettingsChangedCallback` methods to the `Adjust` API for reading the current third-party-sharing settings from the Adjust backend and receiving updates when they change.
+- Added support for remote trigger callbacks. You can receive remote trigger updates by calling the `setRemoteTriggerCallback` method of the `Adjust` instance before initializing the SDK.
+- Added ability to disable the reading of the app set ID. You can do this by setting the `isAppSetIdReadingEnabled` key of your configuration table to `false`.
+- Added `isDeviceIdsReadingEnabled` key to the configuration table as an umbrella alternative to setting individual device ID disabling keys.
+- Added support for Samsung MAPS (Mobile Application Preload System).
+- Added support for sending parameters that identify preinstalled Android system apps.
+
+#### Fixed
+- Fixed Solar2D Simulator builds which get the plugin from the Solar2D plugin directory: the plugin package now uses the native Android SDK v5 and contains the Adjust Signature library for iOS (https://github.com/adjust/corona_sdk/issues/42).
+
+#### Changed
+- Updated the minimum supported iOS version to `15.0`.
+
+#### Native SDKs
+- [iOS@v5.8.2][ios_sdk_v5.8.2]
+- [Android@v5.8.1][android_sdk_v5.8.1]
+
+---
+
 ### Version 5.4.1 (13th October 2025)
 #### Added
 - Added support for processing deferred deep links in session responses.
@@ -298,6 +321,7 @@ If you are a current Adjust client and have questions about SDK v5, please email
 [ios_sdk_v5.1.0]: https://github.com/adjust/ios_sdk/tree/v5.1.0
 [ios_sdk_v5.4.3]: https://github.com/adjust/ios_sdk/tree/v5.4.3
 [ios_sdk_v5.4.5]: https://github.com/adjust/ios_sdk/tree/v5.4.5
+[ios_sdk_v5.8.2]: https://github.com/adjust/ios_sdk/tree/v5.8.2
 
 [android_sdk_v4.12.0]: https://github.com/adjust/android_sdk/tree/v4.12.0
 [android_sdk_v4.12.1]: https://github.com/adjust/android_sdk/tree/v4.12.1
@@ -319,3 +343,4 @@ If you are a current Adjust client and have questions about SDK v5, please email
 [android_sdk_v5.1.0]: https://github.com/adjust/android_sdk/tree/v5.1.0
 [android_sdk_v5.4.2]: https://github.com/adjust/android_sdk/tree/v5.4.2
 [android_sdk_v5.4.4]: https://github.com/adjust/android_sdk/tree/v5.4.4
+[android_sdk_v5.8.1]: https://github.com/adjust/android_sdk/tree/v5.8.1

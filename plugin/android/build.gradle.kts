@@ -4,9 +4,9 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.7.10")
-        classpath("com.android.tools.build:gradle:8.13.0")
-        classpath("com.beust:klaxon:5.6")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.6.21")
+        classpath("com.android.tools.build:gradle:8.13.2")
+        classpath("com.beust:klaxon:5.5")
     }
 }
 
@@ -27,5 +27,5 @@ allprojects {
 }
 
 tasks.register<Delete>("clean") {
-    delete(layout.buildDirectory)
+    delete(rootProject.layout.buildDirectory.asFile.get())
 }

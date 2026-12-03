@@ -6,10 +6,12 @@ HEADER_SEARCH_PATHS = $(inherited) "$(CORONA_ROOT)/Corona/shared/include/Corona"
 
 LIBRARY_SEARCH_PATHS = $(inherited) "$(CORONA_ROOT)/Corona/ios/lib"
 
-FRAMEWORK_SEARCH_PATHS = $(inherited) "$(PROJECT_DIR)/EmbeddedFrameworks"
+FRAMEWORK_SEARCH_PATHS = $(inherited) "$(CORONA_ROOT)/Corona/ios/lib" "$(PROJECT_DIR)/EmbeddedFrameworks"
 
 ENABLE_BITCODE = no
 
 // Sometimes passing -all_load flag is not an option. In this case, manually load all libraries with -force_load:
 //CORONA_FORCE_LOAD = --force-load
 //CORONA_CUSTOM_LDFLAGS = -force_load "$(BUILT_PRODUCTS_DIR)/libplugin_library.a"
+
+//EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64

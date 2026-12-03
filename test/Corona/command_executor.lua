@@ -73,6 +73,15 @@ function CommandExecutor:executeCommand(command)
     elseif method == "verifyTrack" then self:verifyTrack()
     elseif method == "processDeeplink" then self:processDeeplink()
     elseif method == "attributionGetter" then self:attributionGetter()
+    elseif method == "attributionGetterWithTimeout" then self:attributionGetterWithTimeout()
+    elseif method == "adidGetter" then self:adidGetter()
+    elseif method == "adidGetterWithTimeout" then self:adidGetterWithTimeout()
+    elseif method == "tpsSettingsGetter" or method == "thirdPartySharingSettingsGetter" then self:thirdPartySharingSettingsGetter()
+    elseif method == "sdkVersionGetter" then self:sdkVersionGetter()
+    elseif method == "googleAdIdGetter" then self:googleAdIdGetter()
+    elseif method == "amazonAdIdGetter" then self:amazonAdIdGetter()
+    elseif method == "idfaGetter" then self:idfaGetter()
+    elseif method == "idfvGetter" then self:idfvGetter()
     elseif method == "getLastDeeplink" then self:getLastDeeplink()
     elseif method == "endFirstSessionDelay" then self:endFirstSessionDelay()
     elseif method == "coppaComplianceInDelay" then self:coppaComplianceInDelay()
@@ -269,6 +278,38 @@ function CommandExecutor:config()
 
     if self.command:containsParameter("allowIdfvReading") then
         adjustConfig.isIdfvReadingEnabled = (self.command:getFirstParameterValue("allowIdfvReading") == "true")
+    end
+
+    if self.command:containsParameter("deviceIdsReadingEnabled") then
+        adjustConfig.isDeviceIdsReadingEnabled = (self.command:getFirstParameterValue("deviceIdsReadingEnabled") == "true")
+    elseif self.command:containsParameter("allowDeviceIdsReading") then
+        adjustConfig.isDeviceIdsReadingEnabled = (self.command:getFirstParameterValue("allowDeviceIdsReading") == "true")
+    end
+
+    if self.command:containsParameter("googleAdIdReadingEnabled") then
+        adjustConfig.isGoogleAdIdReadingEnabled = (self.command:getFirstParameterValue("googleAdIdReadingEnabled") == "true")
+    end
+
+    if self.command:containsParameter("androidIdReadingEnabled") then
+        adjustConfig.isAndroidIdReadingEnabled = (self.command:getFirstParameterValue("androidIdReadingEnabled") == "true")
+    end
+
+    if self.command:containsParameter("appSetIdReadingEnabled") then
+        adjustConfig.isAppSetIdReadingEnabled = (self.command:getFirstParameterValue("appSetIdReadingEnabled") == "true")
+    elseif self.command:containsParameter("allowAppSetIdReading") then
+        adjustConfig.isAppSetIdReadingEnabled = (self.command:getFirstParameterValue("allowAppSetIdReading") == "true")
+    end
+
+    if self.command:containsParameter("fbIdReadingEnabled") then
+        adjustConfig.isFbIdReadingEnabled = (self.command:getFirstParameterValue("fbIdReadingEnabled") == "true")
+    end
+
+    if self.command:containsParameter("fireAdIdReadingEnabled") then
+        adjustConfig.isFireAdIdReadingEnabled = (self.command:getFirstParameterValue("fireAdIdReadingEnabled") == "true")
+    end
+
+    if self.command:containsParameter("deviceIdsFromPluginsReadingEnabled") then
+        adjustConfig.isDeviceIdsFromPluginsReadingEnabled = (self.command:getFirstParameterValue("deviceIdsFromPluginsReadingEnabled") == "true")
     end
 
     if self.command:containsParameter("attConsentWaitingSeconds") then
@@ -473,6 +514,24 @@ function CommandExecutor:config()
             testLib.addInfoToSend("coarse_value", json_skan_update.coarseValue);
             testLib.addInfoToSend("lock_window", json_skan_update.lockWindow);
             testLib.sendInfoToServer(localBasePath);
+        end)
+    end
+
+    if self.command:containsParameter("remoteTriggerCallback") then
+        localBasePath = self.basePath
+        adjust.setRemoteTriggerCallback(function(event)
+            local remoteTrigger = json.decode(event.message)
+            testLib.addInfoToSend("label", remoteTrigger.label)
+            testLib.addInfoToSend("payload", remoteTrigger.payloadJson)
+            testLib.sendInfoToServer(localBasePath)
+        end)
+    end
+
+    if self.command:containsParameter("thirdPartySharingSettingsChangedCallbackSendAll") then
+        localBasePath = self.basePath
+        adjust.setThirdPartySharingSettingsChangedCallback(function(event)
+            testLib.addInfoToSend("third_party_sharing_settings", event.message)
+            testLib.sendInfoToServer(localBasePath)
         end)
     end
 end
@@ -876,11 +935,11 @@ function CommandExecutor:verifyTrack()
 end
 
 function CommandExecutor:getLastDeeplink()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
     local localBasePath = self.basePath
-    adjust.getLastDeeplink(function(lastDeeplink)
-        if lastDeeplink.message ~=nil and lastDeeplink.message ~= "" then
-            testLib.addInfoToSend("last_deeplink", tostring(lastDeeplink.message));
-        end
+    adjust.getLastDeeplink(function(event)
+        testLib.addInfoToSend("last_deeplink", event.message or "")
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
         testLib.sendInfoToServer(localBasePath)
     end)
 end
@@ -927,8 +986,15 @@ function CommandExecutor:processDeeplink()
 end
 
 function CommandExecutor:attributionGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
     local localBasePath = self.basePath
     adjust.getAttribution(function(event)
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        if event.message == nil then
+            testLib.addInfoToSend("attribution", platform == "ios" and "nil" or "null")
+            testLib.sendInfoToServer(localBasePath)
+            return
+        end
         local json_attribution = json.decode(event.message)
         if json_attribution.trackerToken ~= nil then
                 testLib.addInfoToSend("tracker_token", json_attribution.trackerToken)
@@ -975,6 +1041,153 @@ function CommandExecutor:attributionGetter()
             end
         testLib.sendInfoToServer(localBasePath)
     end);
+end
+
+function CommandExecutor:attributionGetterWithTimeout()
+    local timeout = tonumber(self.command:getFirstParameterValue("timeout"))
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getAttributionWithTimeout(timeout, function(event)
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        if event.message == nil then
+            -- Keep iOS test-server semantics consistent with the native iOS
+            -- test app. Android reports an unavailable attribution as null;
+            -- iOS reports it as nil.
+            testLib.addInfoToSend("attribution", platform == "ios" and "nil" or "null")
+        else
+            local attribution = json.decode(event.message)
+            if attribution.trackerToken ~= nil then
+                testLib.addInfoToSend("tracker_token", attribution.trackerToken)
+            end
+            if attribution.trackerName ~= nil then
+                testLib.addInfoToSend("tracker_name", attribution.trackerName)
+            end
+            if attribution.network ~= nil then
+                testLib.addInfoToSend("network", attribution.network)
+            end
+            if attribution.campaign ~= nil then
+                testLib.addInfoToSend("campaign", attribution.campaign)
+            end
+            if attribution.adgroup ~= nil then
+                testLib.addInfoToSend("adgroup", attribution.adgroup)
+            end
+            if attribution.creative ~= nil then
+                testLib.addInfoToSend("creative", attribution.creative)
+            end
+            if attribution.clickLabel ~= nil then
+                testLib.addInfoToSend("click_label", attribution.clickLabel)
+            end
+            if attribution.costType ~= nil then
+                testLib.addInfoToSend("cost_type", attribution.costType)
+            end
+            if attribution.costAmount ~= nil then
+                testLib.addInfoToSend("cost_amount", attribution.costAmount)
+            end
+            if attribution.costCurrency ~= nil then
+                testLib.addInfoToSend("cost_currency", attribution.costCurrency)
+            end
+            if attribution.jsonResponse ~= nil then
+                if platform == "ios" then
+                    local jsonResponse = json.decode(attribution.jsonResponse)
+                    jsonResponse.fb_install_referrer = nil
+                    attribution.jsonResponse = json.encode(jsonResponse)
+                end
+                testLib.addInfoToSend("json_response", attribution.jsonResponse)
+            end
+            if attribution.fbInstallReferrer ~= nil then
+                testLib.addInfoToSend("fb_install_referrer", attribution.fbInstallReferrer)
+            end
+        end
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:adidGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getAdid(function(event)
+        testLib.addInfoToSend("adid", event.message)
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:adidGetterWithTimeout()
+    local timeout = tonumber(self.command:getFirstParameterValue("timeout"))
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getAdidWithTimeout(timeout, function(event)
+        testLib.addInfoToSend("adid", event.message or (platform == "ios" and "nil" or "null"))
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:idfaGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getIdfa(function(event)
+        testLib.addInfoToSend("idfa", event.message or "")
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:idfvGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getIdfv(function(event)
+        testLib.addInfoToSend("idfv", event.message or "")
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:thirdPartySharingSettingsGetter()
+    local timeout = tonumber(self.command:getFirstParameterValue("timeout"))
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getThirdPartySharingSettingsWithTimeout(timeout, function(event)
+        -- The native iOS test executor always supplies this field.  Its
+        -- unavailable-value marker is nil (rather than omitting the field).
+        if event.message ~= nil then
+            testLib.addInfoToSend("third_party_sharing", event.message)
+        elseif platform == "ios" then
+            testLib.addInfoToSend("third_party_sharing", "nil")
+        end
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:sdkVersionGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getSdkVersion(function(event)
+        testLib.addInfoToSend("sdk_version", event.message or "")
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:googleAdIdGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getGoogleAdId(function(event)
+        testLib.addInfoToSend("gps_adid", event.message or "")
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
+end
+
+function CommandExecutor:amazonAdIdGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getAmazonAdId(function(event)
+        testLib.addInfoToSend("fire_adid", event.message or "")
+        testLib.addInfoToSend("test_callback_id", testCallbackId)
+        testLib.sendInfoToServer(localBasePath)
+    end)
 end
 
 function CommandExecutor:trackAdRevenue()

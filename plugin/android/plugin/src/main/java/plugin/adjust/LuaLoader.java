@@ -32,7 +32,7 @@ import java.util.List;
 @SuppressWarnings("WeakerAccess")
 public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     private static final String TAG = "AdjustLuaLoader";
-    private static final String SDK_PREFIX = "corona5.4.1";
+    private static final String SDK_PREFIX = "corona5.8.0";
 
     // common
     public static final String EVENT_ATTRIBUTION_CHANGED = "adjust_attributionChanged";
@@ -47,6 +47,9 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     public static final String EVENT_GET_ADID = "adjust_getAdid";
     public static final String EVENT_GET_LAST_DEEPLINK = "adjust_getLastDeeplink";
     public static final String EVENT_GET_SDK_VERSION = "adjust_getSdkVersion";
+    public static final String EVENT_GET_THIRD_PARTY_SHARING_SETTINGS = "adjust_getThirdPartySharingSettings";
+    public static final String EVENT_REMOTE_TRIGGER = "adjust_remoteTrigger";
+    public static final String EVENT_THIRD_PARTY_SHARING_SETTINGS_CHANGED = "adjust_thirdPartySharingSettingsChanged";
     // android only
     public static final String EVENT_GET_GOOGLE_AD_ID = "adjust_getGoogleAdId";
     public static final String EVENT_GET_AMAZON_AD_ID = "adjust_getAmazonAdId";
@@ -68,6 +71,8 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     private int sessionFailureCallback;
     private int deferredDeeplinkCallback;
     private int skanUpdatedCallback;
+    private int remoteTriggerCallback;
+    private int thirdPartySharingSettingsChangedCallback;
     private boolean isDeferredDeeplinkOpeningEnabled = true;
 
     /**
@@ -86,6 +91,8 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         sessionFailureCallback = CoronaLua.REFNIL;
         deferredDeeplinkCallback = CoronaLua.REFNIL;
         skanUpdatedCallback = CoronaLua.REFNIL;
+        remoteTriggerCallback = CoronaLua.REFNIL;
+        thirdPartySharingSettingsChangedCallback = CoronaLua.REFNIL;
 
         // Set up this plugin to listen for Corona runtime events to be received by methods
         // onLoaded(), onStarted(), onSuspended(), onResumed(), and onExiting().
@@ -133,6 +140,9 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
             new IsEnabledWrapper(),
             new GetAttributionWrapper(),
             new GetAdidWrapper(),
+            new GetAttributionWithTimeoutWrapper(),
+            new GetAdidWithTimeoutWrapper(),
+            new GetThirdPartySharingSettingsWithTimeoutWrapper(),
             new GetLastDeeplinkWrapper(),
             new GetSdkVersionWrapper(),
             new SetAttributionCallbackWrapper(),
@@ -141,6 +151,8 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
             new SetSessionSuccessCallbackWrapper(),
             new SetSessionFailureCallbackWrapper(),
             new SetDeferredDeeplinkCallbackWrapper(),
+            new SetRemoteTriggerCallbackWrapper(),
+            new SetThirdPartySharingSettingsChangedCallbackWrapper(),
             // android only
             new TrackPlayStoreSubscriptionWrapper(),
             new VerifyPlayStorePurchaseWrapper(),
@@ -238,6 +250,8 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         CoronaLua.deleteRef(runtime.getLuaState(), eventFailureCallback);
         CoronaLua.deleteRef(runtime.getLuaState(), deferredDeeplinkCallback);
         CoronaLua.deleteRef(runtime.getLuaState(), skanUpdatedCallback);
+        CoronaLua.deleteRef(runtime.getLuaState(), remoteTriggerCallback);
+        CoronaLua.deleteRef(runtime.getLuaState(), thirdPartySharingSettingsChangedCallback);
 
         attributionChangedCallback = CoronaLua.REFNIL;
         sessionSuccessCallback = CoronaLua.REFNIL;
@@ -246,6 +260,8 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         eventFailureCallback = CoronaLua.REFNIL;
         deferredDeeplinkCallback = CoronaLua.REFNIL;
         skanUpdatedCallback = CoronaLua.REFNIL;
+        remoteTriggerCallback = CoronaLua.REFNIL;
+        thirdPartySharingSettingsChangedCallback = CoronaLua.REFNIL;
     }
 
     private void dispatchEvent(final int callback, final String name, final String message) {
@@ -309,6 +325,7 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         boolean isLogLevelSuppress = false;
         boolean useSubdomains = false;
         boolean isDataResidency = false;
+        boolean isDeviceIdsReadingEnabled = true;
         List<String> urlStrategyDomains = new ArrayList<>();
 
         // app token
@@ -463,6 +480,39 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
             if (isDeviceIdsReadingOnceEnabled)
                 adjustConfig.enableDeviceIdsReadingOnce();
         }
+        L.pop(1);
+
+        // read device IDs
+        L.getField(1, "isDeviceIdsReadingEnabled");
+        if (!L.isNil(2)) {
+            isDeviceIdsReadingEnabled = L.checkBoolean(2);
+            if (!isDeviceIdsReadingEnabled) adjustConfig.disableDeviceIdsReading();
+        }
+        L.pop(1);
+
+        // Android-specific device ID controls
+        L.getField(1, "isGoogleAdIdReadingEnabled");
+        if (!L.isNil(2) && !L.checkBoolean(2)) adjustConfig.disableGoogleAdIdReading();
+        L.pop(1);
+
+        L.getField(1, "isAndroidIdReadingEnabled");
+        if (!L.isNil(2) && !L.checkBoolean(2)) adjustConfig.disableAndroidIdReading();
+        L.pop(1);
+
+        L.getField(1, "isAppSetIdReadingEnabled");
+        if (!L.isNil(2) && !L.checkBoolean(2)) adjustConfig.disableAppSetIdReading();
+        L.pop(1);
+
+        L.getField(1, "isFbIdReadingEnabled");
+        if (!L.isNil(2) && !L.checkBoolean(2)) adjustConfig.disableFbIdReading();
+        L.pop(1);
+
+        L.getField(1, "isFireAdIdReadingEnabled");
+        if (!L.isNil(2) && !L.checkBoolean(2)) adjustConfig.disableFireAdIdReading();
+        L.pop(1);
+
+        L.getField(1, "isDeviceIdsFromPluginsReadingEnabled");
+        if (!L.isNil(2) && !L.checkBoolean(2)) adjustConfig.disableDeviceIdsFromPluginsReading();
         L.pop(1);
 
         // preinstall tracking
@@ -648,6 +698,26 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
                         dispatchEvent(LuaLoader.this.deferredDeeplinkCallback, EVENT_DEFERRED_DEEPLINK, new JSONObject().toString());
                     }
                     return LuaLoader.this.isDeferredDeeplinkOpeningEnabled;
+                }
+            });
+        }
+
+        if (this.remoteTriggerCallback != CoronaLua.REFNIL) {
+            adjustConfig.setOnRemoteTriggerListener(new OnRemoteTriggerListener() {
+                @Override public void onRemoteTrigger(AdjustRemoteTrigger trigger) {
+                    JSONObject payload = trigger != null && trigger.getPayload() != null ? trigger.getPayload() : new JSONObject();
+                    JSONObject result = new JSONObject();
+                    try { result.put("label", trigger != null ? trigger.getLabel() : null); result.put("payloadJson", payload.toString()); } catch (Exception ignored) { }
+                    dispatchEvent(LuaLoader.this.remoteTriggerCallback, EVENT_REMOTE_TRIGGER, result.toString());
+                }
+            });
+        }
+
+        if (this.thirdPartySharingSettingsChangedCallback != CoronaLua.REFNIL) {
+            adjustConfig.setOnThirdPartySharingSettingsChangedListener(new OnThirdPartySharingSettingsChangedListener() {
+                @Override public void onThirdPartySharingSettingsChanged(AdjustThirdPartySharingResult result) {
+                    dispatchEvent(LuaLoader.this.thirdPartySharingSettingsChangedCallback, EVENT_THIRD_PARTY_SHARING_SETTINGS_CHANGED,
+                        result != null ? result.getThirdPartySharingSettingsJson() : null);
                 }
             });
         }
@@ -1162,6 +1232,45 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         return 0;
     }
 
+    private int adjust_getAttributionWithTimeout(final LuaState L) {
+        if (L.isNumber(1) && CoronaLua.isListener(L, 2, "ADJUST")) {
+            final int callback = CoronaLua.newRef(L, 2);
+            Adjust.getAttributionWithTimeout(CoronaEnvironment.getApplicationContext(), L.checkInteger(1), new OnAttributionReadListener() {
+                @Override public void onAttributionRead(AdjustAttribution attribution) {
+                    if (attribution == null) {
+                        dispatchEvent(callback, EVENT_GET_ATTRIBUTION, null);
+                        return;
+                    }
+                    try { dispatchEvent(callback, EVENT_GET_ATTRIBUTION, new JSONObject(LuaUtil.attributionToMap(attribution)).toString()); }
+                    catch (Exception ignored) { dispatchEvent(callback, EVENT_GET_ATTRIBUTION, null); }
+                }
+            });
+        }
+        return 0;
+    }
+
+    private int adjust_getAdidWithTimeout(final LuaState L) {
+        if (L.isNumber(1) && CoronaLua.isListener(L, 2, "ADJUST")) {
+            final int callback = CoronaLua.newRef(L, 2);
+            Adjust.getAdidWithTimeout(CoronaEnvironment.getApplicationContext(), L.checkInteger(1), new OnAdidReadListener() {
+                @Override public void onAdidRead(String adid) { dispatchEvent(callback, EVENT_GET_ADID, adid); }
+            });
+        }
+        return 0;
+    }
+
+    private int adjust_getThirdPartySharingSettingsWithTimeout(final LuaState L) {
+        if (L.isNumber(1) && CoronaLua.isListener(L, 2, "ADJUST")) {
+            final int callback = CoronaLua.newRef(L, 2);
+            Adjust.getThirdPartySharingSettingsWithTimeout(CoronaEnvironment.getApplicationContext(), L.checkInteger(1), new OnThirdPartySharingSettingsReadListener() {
+                @Override public void onThirdPartySharingSettingsRead(AdjustThirdPartySharingResult result) {
+                    dispatchEvent(callback, EVENT_GET_THIRD_PARTY_SHARING_SETTINGS, result != null ? result.getThirdPartySharingSettingsJson() : null);
+                }
+            });
+        }
+        return 0;
+    }
+
     private int adjust_getLastDeeplink(final LuaState L) {
         int callbackIndex = 1;
         int callback = CoronaLua.REFNIL;
@@ -1245,6 +1354,16 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         if (CoronaLua.isListener(L, callbackIndex, "ADJUST")) {
             this.deferredDeeplinkCallback = CoronaLua.newRef(L, callbackIndex);
         }
+        return 0;
+    }
+
+    private int adjust_setRemoteTriggerListener(final LuaState L) {
+        if (CoronaLua.isListener(L, 1, "ADJUST")) remoteTriggerCallback = CoronaLua.newRef(L, 1);
+        return 0;
+    }
+
+    private int adjust_setThirdPartySharingSettingsChangedListener(final LuaState L) {
+        if (CoronaLua.isListener(L, 1, "ADJUST")) thirdPartySharingSettingsChangedCallback = CoronaLua.newRef(L, 1);
         return 0;
     }
 
@@ -2141,6 +2260,21 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         }
     }
 
+    private class GetAttributionWithTimeoutWrapper implements NamedJavaFunction {
+        @Override public String getName() { return "getAttributionWithTimeout"; }
+        @Override public int invoke(final LuaState L) { return adjust_getAttributionWithTimeout(L); }
+    }
+
+    private class GetAdidWithTimeoutWrapper implements NamedJavaFunction {
+        @Override public String getName() { return "getAdidWithTimeout"; }
+        @Override public int invoke(final LuaState L) { return adjust_getAdidWithTimeout(L); }
+    }
+
+    private class GetThirdPartySharingSettingsWithTimeoutWrapper implements NamedJavaFunction {
+        @Override public String getName() { return "getThirdPartySharingSettingsWithTimeout"; }
+        @Override public int invoke(final LuaState L) { return adjust_getThirdPartySharingSettingsWithTimeout(L); }
+    }
+
     private class GetLastDeeplinkWrapper implements NamedJavaFunction {
         @Override
         public String getName() {
@@ -2235,6 +2369,16 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         public int invoke(final LuaState L) {
             return adjust_setDeferredDeeplinkListener(L);
         }
+    }
+
+    private class SetRemoteTriggerCallbackWrapper implements NamedJavaFunction {
+        @Override public String getName() { return "setRemoteTriggerCallback"; }
+        @Override public int invoke(final LuaState L) { return adjust_setRemoteTriggerListener(L); }
+    }
+
+    private class SetThirdPartySharingSettingsChangedCallbackWrapper implements NamedJavaFunction {
+        @Override public String getName() { return "setThirdPartySharingSettingsChangedCallback"; }
+        @Override public int invoke(final LuaState L) { return adjust_setThirdPartySharingSettingsChangedListener(L); }
     }
 
     // android only wrappers
