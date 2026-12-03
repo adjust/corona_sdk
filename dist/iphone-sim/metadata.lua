@@ -3,7 +3,7 @@ local metadata =
 	plugin =
 	{
 		format = 'staticLibrary',
-		staticLibs = { 'plugin_adjust' },
+		staticLibs = { 'plugin_adjust', 'AdjustSigSdk' },
 		frameworksOptional = { 'AdSupport', 'StoreKit', 'AppTrackingTransparency', 'AdServices', 'iAd' },
 		-- usesSwift = true,
 	},
