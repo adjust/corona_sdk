@@ -32,7 +32,7 @@ import java.util.List;
 @SuppressWarnings("WeakerAccess")
 public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     private static final String TAG = "AdjustLuaLoader";
-    private static final String SDK_PREFIX = "corona5.8.0";
+    private static final String SDK_PREFIX = "corona5.9.0";
 
     // common
     public static final String EVENT_ATTRIBUTION_CHANGED = "adjust_attributionChanged";
@@ -47,6 +47,7 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     public static final String EVENT_GET_ADID = "adjust_getAdid";
     public static final String EVENT_GET_LAST_DEEPLINK = "adjust_getLastDeeplink";
     public static final String EVENT_GET_SDK_VERSION = "adjust_getSdkVersion";
+    public static final String EVENT_GET_EXTERNAL_USER_ID = "adjust_getExternalUserId";
     public static final String EVENT_GET_THIRD_PARTY_SHARING_SETTINGS = "adjust_getThirdPartySharingSettings";
     public static final String EVENT_REMOTE_TRIGGER = "adjust_remoteTrigger";
     public static final String EVENT_THIRD_PARTY_SHARING_SETTINGS_CHANGED = "adjust_thirdPartySharingSettingsChanged";
@@ -137,6 +138,9 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
             new EnableCoppaComplianceInDelayWrapper(),
             new DisableCoppaComplianceInDelayWrapper(),
             new SetExternalDeviceIdInDelayWrapper(),
+            new SetExternalUserIdWrapper(),
+            new GetExternalUserIdWrapper(),
+            new RemoveExternalUserIdWrapper(),
             new IsEnabledWrapper(),
             new GetAttributionWrapper(),
             new GetAdidWrapper(),
@@ -1177,6 +1181,33 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
     private int adjust_setExternalDeviceIdInDelay(final LuaState L) {
         String externalDeviceId = L.checkString(1);
         Adjust.setExternalDeviceIdInDelay(externalDeviceId);
+        return 0;
+    }
+
+    private int adjust_setExternalUserId(final LuaState L) {
+        String externalUserId = L.isString(1) ? L.toString(1) : null;
+        Adjust.setExternalUserId(externalUserId, CoronaEnvironment.getApplicationContext());
+        return 0;
+    }
+
+    private int adjust_getExternalUserId(final LuaState L) {
+        int callbackIndex = 1;
+        int callback = CoronaLua.REFNIL;
+        if (CoronaLua.isListener(L, callbackIndex, "ADJUST")) {
+            callback = CoronaLua.newRef(L, callbackIndex);
+            int finalCallback = callback;
+            Adjust.getExternalUserId(CoronaEnvironment.getApplicationContext(), new OnExternalUserIdReadListener() {
+                @Override
+                public void onExternalUserIdRead(String externalUserId) {
+                    dispatchEvent(finalCallback, EVENT_GET_EXTERNAL_USER_ID, externalUserId);
+                }
+            });
+        }
+        return 0;
+    }
+
+    private int adjust_removeExternalUserId(final LuaState L) {
+        Adjust.removeExternalUserId(CoronaEnvironment.getApplicationContext());
         return 0;
     }
 
@@ -2221,6 +2252,42 @@ public class LuaLoader implements JavaFunction, CoronaRuntimeListener {
         @Override
         public int invoke(final LuaState L) {
             return adjust_setExternalDeviceIdInDelay(L);
+        }
+    }
+
+    private class SetExternalUserIdWrapper implements NamedJavaFunction {
+        @Override
+        public String getName() {
+            return "setExternalUserId";
+        }
+
+        @Override
+        public int invoke(final LuaState L) {
+            return adjust_setExternalUserId(L);
+        }
+    }
+
+    private class GetExternalUserIdWrapper implements NamedJavaFunction {
+        @Override
+        public String getName() {
+            return "getExternalUserId";
+        }
+
+        @Override
+        public int invoke(final LuaState L) {
+            return adjust_getExternalUserId(L);
+        }
+    }
+
+    private class RemoveExternalUserIdWrapper implements NamedJavaFunction {
+        @Override
+        public String getName() {
+            return "removeExternalUserId";
+        }
+
+        @Override
+        public int invoke(final LuaState L) {
+            return adjust_removeExternalUserId(L);
         }
     }
 

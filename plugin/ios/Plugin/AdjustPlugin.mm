@@ -33,6 +33,7 @@
 #define EVENT_GET_ADID @"adjust_getAdid"
 #define EVENT_GET_LAST_DEEPLINK @"adjust_getLastDeeplink"
 #define EVENT_GET_SDK_VERSION @"adjust_getSdkVersion"
+#define EVENT_GET_EXTERNAL_USER_ID @"adjust_getExternalUserId"
 #define EVENT_GET_THIRD_PARTY_SHARING_SETTINGS @"adjust_getThirdPartySharingSettings"
 
 #define EVENT_VERIFY_APP_STORE_PURCHASE_CALLBACK @"adjust_verifyAppStorePurchase"
@@ -48,7 +49,7 @@
 #define EVENT_GET_GOOGLE_AD_ID @"adjust_getGoogleAdId"
 #define EVENT_GET_AMAZON_AD_ID @"adjust_getAmazonAdId"
 
-#define SDK_PREFIX @"corona5.8.0"
+#define SDK_PREFIX @"corona5.9.0"
 
 #pragma mark - Bootstraping
 
@@ -105,6 +106,9 @@ public:
     static int enableCoppaComplianceInDelay(lua_State *L);
     static int disableCoppaComplianceInDelay(lua_State *L);
     static int setExternalDeviceIdInDelay(lua_State *L);
+    static int setExternalUserId(lua_State *L);
+    static int getExternalUserId(lua_State *L);
+    static int removeExternalUserId(lua_State *L);
     static int isEnabled(lua_State *L);
     static int getAttribution(lua_State *L);
     static int getAdid(lua_State *L);
@@ -243,6 +247,9 @@ AdjustPlugin::Open(lua_State *L) {
         { "enableCoppaComplianceInDelay", enableCoppaComplianceInDelay },
         { "disableCoppaComplianceInDelay", disableCoppaComplianceInDelay },
         { "setExternalDeviceIdInDelay", setExternalDeviceIdInDelay },
+        { "setExternalUserId", setExternalUserId },
+        { "getExternalUserId", getExternalUserId },
+        { "removeExternalUserId", removeExternalUserId },
         { "isEnabled", isEnabled },
         { "getAttribution", getAttribution },
         { "getAdid", getAdid },
@@ -1250,6 +1257,34 @@ int AdjustPlugin::setExternalDeviceIdInDelay(lua_State *L) {
         NSString *externalDeviceId =[NSString stringWithUTF8String:cstrExternalDeviceId];
         [Adjust setExternalDeviceIdInDelay:externalDeviceId];
     }
+    return 0;
+}
+
+int AdjustPlugin::setExternalUserId(lua_State *L) {
+    const char *cstrExternalUserId = lua_tostring(L, 1);
+    if (cstrExternalUserId != NULL) {
+        NSString *externalUserId = [NSString stringWithUTF8String:cstrExternalUserId];
+        [Adjust setExternalUserId:externalUserId];
+    }
+    return 0;
+}
+
+int AdjustPlugin::getExternalUserId(lua_State *L) {
+    int callbackIndex = 1;
+    if (CoronaLuaIsListener(L, callbackIndex, "ADJUST")) {
+        CoronaLuaRef callback = CoronaLuaNewRef(L, callbackIndex);
+        [Adjust externalUserIdWithCompletionHandler:^(NSString * _Nullable externalUserId) {
+            [AdjustSdkDelegate dispatchEvent:EVENT_GET_EXTERNAL_USER_ID
+                                   withState:L
+                                    callback:callback
+                                     message:externalUserId];
+        }];
+    }
+    return 0;
+}
+
+int AdjustPlugin::removeExternalUserId(lua_State *L) {
+    [Adjust removeExternalUserId];
     return 0;
 }
 

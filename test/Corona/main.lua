@@ -1,6 +1,5 @@
 local testLib = require ("plugin.adjust.test") 
 local adjust = require ("plugin.adjust")
-local widget = require ("widget")
 local json = require ("json")
 local command = require ("command")
 local command_executor = require ("command_executor")
@@ -54,7 +53,7 @@ testSessionTitle:setFillColor(1, 1, 1)
 
 -- subtitle text
 local subtitleText = display.newText({
-    text = "Tap the button below to start testing\nthe Adjust SDK functionality",
+    text = "The test session starts by itself\nright after the app is launched",
     x = centerX,
     y = centerY - 30,
     font = native.systemFont,
@@ -94,7 +93,6 @@ command_executor.setPlatform(platformInfo)
 -- testLib.addTestDirectory("ad-revenue")
 -- testLib.addTest("Test_ThirdPartySharing_after_install")
 
--- button functionality
 local function startTestSession()
     adjust.getSdkVersion(function(event)
         print("[TestApp]: Starting test session with SDK version = " .. event.message)
@@ -102,17 +100,5 @@ local function startTestSession()
     end)
 end
 
--- simple start button
-local startButton = widget.newButton({
-    x = centerX,
-    y = centerY + 50,
-    width = 150,
-    height = 35,
-    label = "Start Test Session",
-    fontSize = 10,
-    fillColor = { default = {1,1,1}, over = {0.9,0.9,0.9} },
-    labelColor = { default = {0.16,0.25,0.45}, over = {0.12,0.2,0.4} },
-    shape = "roundedRect",
-    cornerRadius = 12,
-    onRelease = startTestSession
-})
+-- the test session starts by itself shortly after launch
+timer.performWithDelay(1000, startTestSession)

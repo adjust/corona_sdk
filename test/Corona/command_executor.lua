@@ -87,6 +87,9 @@ function CommandExecutor:executeCommand(command)
     elseif method == "coppaComplianceInDelay" then self:coppaComplianceInDelay()
     elseif method == "playStoreKidsComplianceInDelay" then self:playStoreKidsComplianceInDelay()
     elseif method == "externalDeviceIdInDelay" then self:externalDeviceIdInDelay()
+    elseif method == "setExternalUserId" then self:setExternalUserId()
+    elseif method == "removeExternalUserId" then self:removeExternalUserId()
+    elseif method == "externalUserIdGetter" then self:externalUserIdGetter()
     else print("CommandExecutor: unknown method name: " .. method)
     end
 end
@@ -969,6 +972,33 @@ end
 function CommandExecutor:externalDeviceIdInDelay()
     local externalDeviceId = self.command:getFirstParameterValue("externalDeviceId")
     adjust.setExternalDeviceIdInDelay(externalDeviceId)
+end
+
+function CommandExecutor:setExternalUserId()
+    local externalUserId = self.command:getFirstParameterValue("externalUserId")
+    adjust.setExternalUserId(externalUserId)
+end
+
+function CommandExecutor:removeExternalUserId()
+    adjust.removeExternalUserId()
+end
+
+function CommandExecutor:externalUserIdGetter()
+    local testCallbackId = self.command:getFirstParameterValue("testCallbackId")
+    local localBasePath = self.basePath
+    adjust.getExternalUserId(function(event)
+        if event.message ~= nil then
+            testLib.addInfoToSend("external_user_id", event.message)
+        elseif platform == "ios" then
+            testLib.addInfoToSend("external_user_id", "nil")
+        else
+            testLib.addInfoToSend("external_user_id", "null")
+        end
+        if testCallbackId ~= nil then
+            testLib.addInfoToSend("test_callback_id", testCallbackId)
+        end
+        testLib.sendInfoToServer(localBasePath)
+    end)
 end
 
 function CommandExecutor:processDeeplink()
